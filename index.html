@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Naviyani Shed-1</title>
+<style>
+  :root { --ink: #0a0a0a; --muted: #6b6b70; --line: rgba(10,10,10,.1); --panel: rgba(255,255,255,.92); --accent: #c31432; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #e9e8e4; color: var(--ink); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  .panel { position: fixed; background: var(--panel); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.08); }
+  #info { top: 16px; left: 16px; padding: 16px 18px; width: 290px; max-height: calc(100% - 32px); overflow: auto; }
+  h1 { margin: 0; font-size: 17px; letter-spacing: -.01em; }
+  .sub { color: var(--muted); margin-top: 2px; }
+  .dims { display: flex; gap: 16px; margin: 14px 0 4px; }
+  .dims b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .dims span { color: var(--muted); font-size: 12px; }
+  .label { margin: 16px 0 6px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .layers { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+  .layers label { display: flex; align-items: center; gap: 7px; cursor: pointer; padding: 3px 0; }
+  .layers input { accent-color: var(--ink); margin: 0; }
+  .layers em { font-style: normal; color: var(--muted); font-size: 12px; margin-left: auto; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { font: inherit; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+  button:hover { border-color: rgba(10,10,10,.3); }
+  button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button.primary { display: block; width: 100%; margin-top: 12px; padding: 10px 12px; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; border-radius: 10px; }
+  .key { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  #pick { bottom: 16px; left: 50%; transform: translateX(-50%); padding: 9px 14px; display: none; white-space: nowrap; }
+  #pick b { margin-right: 8px; }
+  #pick span { color: var(--muted); }
+  #hint { bottom: 16px; right: 16px; padding: 8px 12px; color: var(--muted); font-size: 12px; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; color: var(--muted); pointer-events: none; }
+  #fold { display: none; }
+  #lock { position: fixed; inset: 0; display: none; place-items: center; background: #e9e8e4; z-index: 5; }
+  #lock form { position: static; width: min(340px, calc(100% - 48px)); padding: 24px; }
+  #lock h2 { margin: 0 0 6px; font-size: 17px; }
+  #lock p { margin: 0 0 14px; color: var(--muted); }
+  #lock input { width: 100%; font: inherit; font-size: 17px; letter-spacing: .08em; padding: 11px 12px; border: 1px solid rgba(10,10,10,.2); border-radius: 10px; text-transform: uppercase; }
+  #lock .err { color: var(--accent); min-height: 20px; margin-top: 8px; font-size: 13px; }
+  @media (max-width: 640px) {
+    #info { top: 10px; left: 10px; right: 10px; width: auto; max-height: 62%; padding: 12px 14px; }
+    #info.folded > :not(h1):not(#bPaint):not(#fold) { display: none; }
+    #info.folded { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-items: center; }
+    #info.folded h1 { font-size: 15px; }
+    #info.folded #bPaint { grid-column: 1 / -1; margin-top: 0; }
+    #fold { display: inline-block; padding: 5px 11px; font-size: 13px; }
+    #info:not(.folded) #fold { position: absolute; top: 10px; right: 12px; }
+    #hint { display: none; }
+    #pick { bottom: 10px; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; }
+  }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<div id="loading">Loading the model…</div>
+<div id="lock"><form class="panel" id="lockForm">
+  <h2>Godwitt · 3D model</h2>
+  <p>Enter the passcode you were sent.</p>
+  <input id="lockCode" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Passcode" />
+  <div class="err" id="lockErr"></div>
+  <button class="primary" style="margin-top:4px">Open</button>
+</form></div>
+
+<div id="info" class="panel folded">
+  <h1 data-secret="title">Shed-1 · Naviyani-2 WH-01</h1>
+  <button id="fold" type="button">Layers</button>
+  <div class="sub" data-secret="sub">Building-1, Sōko Naviyani. Cut from Studio's park model, with edits.</div>
+  <div class="dims">
+    <div><b>120.28 m</b><span>length</span></div>
+    <div><b>60.75 m</b><span>width</span></div>
+    <div><b>12.0 m</b><span>eave</span></div>
+  </div>
+  <div class="label" data-secret="plantLabel">Paint plant</div>
+  <div class="sub" style="margin-top:0" data-secret="plantNote">Trenches, pits and work areas in the north bay; clear-water pit, paint sludge pit and ETP tank outside the north wall, under the accessories platform (8 × 45 × 6 m, 500 kg/m²).</div>
+  <div class="key">
+    <span><i style="background:#c71212"></i>Booth pit drains</span><span><i style="background:#bf0d9e"></i>PT line drain</span>
+    <span><i style="background:#1433cc"></i>Unloading pit</span><span><i style="background:#f26b05"></i>Rework · loading · buffing</span>
+  </div>
+  <button id="bPaint" class="primary">Show the paint plant</button>
+  <div class="label">Layers</div>
+  <div class="layers" id="layers"></div>
+  <div class="label">Views</div>
+  <div class="row">
+    <button data-view="iso">3D</button>
+    <button data-view="front">Front</button>
+    <button data-view="back">Back</button>
+    <button data-view="side">Side</button>
+    <button data-view="top">Plan</button>
+    <button data-view="mezz">Mezzanine</button>
+    <button data-view="platform">Platform</button>
+  </div>
+  <div class="label">Show</div>
+  <div class="row">
+    <button id="tGrid" class="on">10 m grid</button>
+    <button id="tInside">See inside</button>
+    <button id="tKey" class="on">Colour code</button>
+    <button id="tAll">All layers</button>
+  </div>
+</div>
+
+<div id="pick" class="panel"><b id="pickName"></b><span id="pickGroup"></span></div>
+<div id="hint" class="panel">Drag to orbit · right-drag to pan · scroll to zoom · click a part to name it</div>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+
+/* Surfaces, the way Studio draws them (its src/data/materials.ts, cut down to this building's materials in
+   surfaces.json): each material gets Studio's texture, tint and roughness, box-projected at Studio's tile size.
+   The projection runs in the building's own frame, so the floor's 6 m saw-cut joints and the sheeting's ribs
+   run square to the walls. */
+const textures = new Map();
+const tex = (url, srgb) => {
+  const key = url + (srgb ? "#c" : "#d");
+  if (!textures.has(key)) { const t = new THREE.TextureLoader().load("." + url, () => redraw()); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; textures.set(key, t); }
+  return textures.get(key);
+};
+function boxProject(mesh, size, toBuilding) {
+  const g = mesh.geometry;
+  if (!g.attributes.normal) g.computeVertexNormals();
+  const pos = g.attributes.position, nrm = g.attributes.normal, m = toBuilding.clone().multiply(mesh.matrixWorld);
+  const nm = new THREE.Matrix3().getNormalMatrix(m);
+  const p = new THREE.Vector3(), n = new THREE.Vector3(), uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i).applyMatrix4(m);
+    n.fromBufferAttribute(nrm, i).applyMatrix3(nm);
+    const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+    let u, v;
+    // walls: V up; roofs and floors: V down the fall line of a pitched face (sheet ribs run along V)
+    if (ax >= ay && ax >= az) [u, v] = [p.z, p.y];
+    else if (ay >= az) [u, v] = ax > az && ax > 0.02 ? [p.z, p.x] : [p.x, p.z];
+    else [u, v] = [p.x, p.y];
+    uv[i * 2] = u / size; uv[i * 2 + 1] = v / size;
+  }
+  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+}
+async function dressSurfaces(root) {
+  const rules = await (await fetch("./surfaces.json")).json();
+  root.updateMatrixWorld(true);
+  const toBuilding = slabNode.matrixWorld.clone().invert();
+  const dressed = new Map(), done = new Set();
+  root.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material)) return;
+    const r = rules[(o.material?.name ?? "").replace(/\.\d+$/, "")];
+    if (!r) return;
+    let m = dressed.get(o.material);
+    if (!m) {
+      m = o.material.clone();
+      if (r.map) m.map = tex(r.map, true);
+      if (r.normalMap) { m.normalMap = tex(r.normalMap, false); const k = r.normalScale ?? 1; m.normalScale = new THREE.Vector2(k, k); }
+      if (r.roughnessMap) m.roughnessMap = tex(r.roughnessMap, false);
+      if (r.color) m.color.set(r.color);
+      if (r.roughness !== undefined) m.roughness = r.roughness;
+      if (r.metalness !== undefined) m.metalness = r.metalness;
+      m.needsUpdate = true;
+      dressed.set(o.material, m);
+    }
+    if (!done.has(o.geometry)) { boxProject(o, r.tile, toBuilding); done.add(o.geometry); }
+    o.material = m;
+  });
+}
+
+const MODEL = "./model.glb"; // the cut with edits applied (edit.mjs); the untouched cut is shed1-naviyani2-wh01.glb
+const PREFIX = "NAVIYANI_WH01_";
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; // nothing moves: shadows are drawn once, and again only when a layer is switched
+let dirty = true; // a frame is drawn only when something changed
+const redraw = (shadows = false) => { dirty = true; if (shadows) renderer.shadowMap.needsUpdate = true; };
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.92;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe9e8e4);
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.5, 4000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+// wheel zoom is eased below, towards the point under the pointer; pinch on a touch screen stays with the controls
+controls.addEventListener("change", () => redraw());
+controls.maxPolarAngle = Math.PI * 0.495;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb8b2a6, 1.4));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(150, 170, 110);
+sun.castShadow = true;
+const SMALL = Math.min(innerWidth, innerHeight) < 700; // a phone: lighter shadows
+sun.shadow.mapSize.set(SMALL ? 2048 : 4096, SMALL ? 2048 : 4096);
+Object.assign(sun.shadow.camera, { left: -130, right: 130, top: 130, bottom: -130, near: 1, far: 500 });
+sun.shadow.bias = -0.0004;
+scene.add(sun);
+
+// the yard outside is 1.2 m below the shop floor: an opaque ground there, so footings stay buried
+const GROUND = -1.2;
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshStandardMaterial({ color: 0xcfcbc2, roughness: 1, metalness: 0 }));
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = GROUND;
+ground.receiveShadow = true;
+scene.add(ground);
+const grid = new THREE.GridHelper(400, 40, 0x9d9a92, 0xc9c6bf);
+grid.material.transparent = true;
+grid.material.opacity = 0.7;
+grid.position.y = GROUND + 0.01;
+scene.add(grid);
+
+const draco = new DRACOLoader().setDecoderPath("./draco/");
+const loader = new GLTFLoader().setDRACOLoader(draco);
+const groups = new Map(); // group name -> objects
+let model, slabNode, size = new THREE.Vector3(), centre = new THREE.Vector3();
+
+/* Where the model comes from. Here, beside this page, it is the plain file. In the shared copy (share.mjs) the
+   page is marked data-locked: the model and the panel's words are AES-GCM files that open with a passcode, in the
+   browser. The passcode can also ride in the link, after a # (that part of a link is never sent to the server). */
+const LOCKED = document.documentElement.dataset.locked === "1";
+async function unlock(file, code) {
+  const data = new Uint8Array(await (await fetch(file)).arrayBuffer());
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: data.slice(0, 16), iterations: 200000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  return crypto.subtle.decrypt({ name: "AES-GCM", iv: data.slice(16, 28) }, key, data.slice(28));
+}
+async function modelBytes() {
+  if (!LOCKED) return (await fetch(MODEL)).arrayBuffer();
+  const lock = document.getElementById("lock"), form = document.getElementById("lockForm"), input = document.getElementById("lockCode"), err = document.getElementById("lockErr");
+  const tidy = (v) => v.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const open = async (code) => {
+    const words = JSON.parse(new TextDecoder().decode(await unlock("./words.enc", code)));
+    for (const el of document.querySelectorAll("[data-secret]")) el.innerHTML = words[el.dataset.secret] ?? "";
+    document.title = words.pageTitle ?? document.title;
+    return unlock("./model.enc", code);
+  };
+  const fromLink = tidy(decodeURIComponent(location.hash.slice(1)));
+  if (fromLink) { try { return await open(fromLink); } catch { /* fall through and ask */ } }
+  document.getElementById("loading").style.display = "none"; lock.style.display = "grid"; input.focus();
+  return new Promise((resolve) => {
+    form.onsubmit = async (e) => {
+      e.preventDefault(); err.textContent = "Opening…";
+      try { const bytes = await open(tidy(input.value)); lock.style.display = "none"; document.getElementById("loading").style.display = ""; resolve(bytes); }
+      catch { err.textContent = "That passcode did not open it."; input.select(); }
+    };
+  });
+}
+const failed = (e) => { document.getElementById("loading").textContent = "Could not load the model: " + (e?.message ?? e); };
+modelBytes().then((bytes) => loader.parse(bytes, "", async (gltf) => {
+  model = gltf.scene;
+  model.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      const m = o.material;
+      if (m && m.metalness > 0.3) m.metalness = 0.3;
+      if (m && m.transparent) m.depthWrite = false;
+    }
+    const col = o.userData?.col;
+    if (col) {
+      let g = col.replace(PREFIX, "");
+      if (g === "Steel" && /Precast_/.test(o.name)) g = "Columns"; // the precast columns, apart from the roof and wall steel
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(o);
+    }
+  });
+  scene.add(model);
+  // the park model sits a few degrees off north: turn the building square to the grid, front (east gable) towards +x
+  model.updateMatrixWorld(true);
+  model.traverse((o) => { if (o.name === "NAVIYANI_WH01_Floor_Slab") slabNode = o; });
+  model.quaternion.copy(slabNode.getWorldQuaternion(new THREE.Quaternion()).invert());
+  model.updateMatrixWorld(true);
+  const corner = new THREE.Vector3(60.14, 0, -30.375).applyMatrix4(slabNode.matrixWorld); // the middle of the floor
+  model.position.sub(new THREE.Vector3(corner.x, corner.y, corner.z));
+  model.updateMatrixWorld(true);
+  await dressSurfaces(model);
+  window.__model = model;
+  size.set(120.28, 12, 60.75);
+  centre.set(0, 5, 0);
+  buildLayers();
+  show("Displaced", false); // the north docks and canopy that stand where the paint plant's platform goes
+  findCoded(); colourCode(true);
+  view("iso", false);
+  redraw(true);
+  document.getElementById("loading").remove();
+  document.body.dataset.ready = "1";
+}, failed)).catch(failed);
+
+const ORDER = ["Plinth", "Floor", "Columns", "Steel", "Cranes", "Mezzanine", "Rooms", "Walls", "Cladding", "Openings", "Facade", "Docks", "Canopies", "Roof", "Services", "Trenches", "Flow", "Pits", "Platform", "IsolationWall", "Displaced"];
+const NAMES = { IsolationWall: "Isolation wall", Displaced: "Docks in the way", Flow: "Flow arrows", Steel: "Roof steel" };
+const boxes = new Map();
+function buildLayers() {
+  const el = document.getElementById("layers");
+  const names = [...groups.keys()].sort((a, b) => (ORDER.indexOf(a) + 99 * (ORDER.indexOf(a) < 0)) - (ORDER.indexOf(b) + 99 * (ORDER.indexOf(b) < 0)));
+  for (const g of names) {
+    const l = document.createElement("label");
+    l.innerHTML = `<input type="checkbox" checked> ${NAMES[g] ?? g} <em>${groups.get(g).length}</em>`;
+    const box = l.querySelector("input");
+    box.addEventListener("change", () => show(g, box.checked));
+    boxes.set(g, box);
+    el.appendChild(l);
+  }
+}
+function show(g, on) {
+  redraw(true);
+  for (const o of groups.get(g) ?? []) o.visible = on;
+  if (boxes.has(g)) boxes.get(g).checked = on;
+}
+
+const tInside = document.getElementById("tInside");
+tInside.onclick = () => {
+  const on = !tInside.classList.toggle("on") ? false : true;
+  for (const g of ["Roof", "Cladding", "Canopies"]) show(g, !on);
+};
+document.getElementById("tAll").onclick = () => { for (const g of groups.keys()) show(g, g !== "Displaced"); tInside.classList.remove("on"); seeThroughDeck(false); };
+const tGrid = document.getElementById("tGrid");
+tGrid.onclick = () => { grid.visible = tGrid.classList.toggle("on"); redraw(); };
+
+/* The paint plant's colour code: on, each system takes the drawing's colour; off, it is plain concrete. */
+const CODED = new Map(); // material -> its coded colour
+function findCoded() { model.traverse((o) => { const m = o.material; if (m && /^GW_PP_/.test(m.name) && !CODED.has(m)) CODED.set(m, m.color.clone()); }); }
+function colourCode(on) {
+  for (const [m, c] of CODED) { if (m.name === "GW_PP_Arrow") continue; m.color.copy(on ? c : new THREE.Color(0x9a9892)); m.emissive = on ? c.clone().multiplyScalar(0.22) : new THREE.Color(0); }
+  tKey.classList.toggle("on", on); redraw();
+}
+const tKey = document.getElementById("tKey");
+tKey.onclick = () => colourCode(!tKey.classList.contains("on"));
+
+/* One view for everything the paint plant adds: roof, sheeting, roof steel and cranes off, the platform's deck
+   seen through, and the camera above the north side looking down into the bay and the yard. */
+let deck = null;
+function seeThroughDeck(on) {
+  if (!deck) model.traverse((o) => { if (o.material?.name === "GW_PlatformDeck") deck = o.material; });
+  if (deck) { deck.transparent = on; deck.opacity = on ? 0.22 : 1; deck.depthWrite = !on; deck.needsUpdate = true; }
+}
+function paintPlantView() {
+  for (const g of groups.keys()) show(g, !["Roof", "Cladding", "Canopies", "Steel", "Cranes", "Services", "Displaced"].includes(g));
+  tInside.classList.add("on");
+  colourCode(true);
+  seeThroughDeck(true);
+  if (innerWidth < innerHeight) fly([-100, 132, -19.5], [-13, 0, -19.5]); // a phone held upright: along the bay, so its length runs up the screen
+  else fly([-17, 102, -101], [-3, 0, -17]);
+}
+document.getElementById("bPaint").onclick = paintPlantView;
+const info = document.getElementById("info"), fold = document.getElementById("fold");
+fold.onclick = () => { fold.textContent = info.classList.toggle("folded") ? "Layers" : "Close"; };
+
+/* Eased camera moves and eased zoom. */
+let flight = null, zoomGoal = null, zoomAt = null;
+function fly(pos, target, ms = 900) {
+  flight = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...pos), t1: new THREE.Vector3(...target), start: performance.now(), ms };
+  zoomGoal = null; redraw();
+}
+addEventListener("wheel", (e) => {
+  if (e.target !== renderer.domElement) return;
+  e.preventDefault(); e.stopPropagation(); // the controls never see the wheel
+  const dist = zoomGoal ?? camera.position.distanceTo(controls.target);
+  const step = e.deltaY * (e.ctrlKey ? 0.012 : e.deltaMode === 1 ? 0.05 : 0.0016);
+  zoomGoal = Math.min(700, Math.max(1.2, dist * Math.exp(step)));
+  // zooming in draws the view towards what is under the pointer
+  zoomAt = null;
+  if (step < 0 && model) { mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camera);
+    const hit = ray.intersectObjects([model, ground], true).find((h) => isShown(h.object)); if (hit) zoomAt = hit.point.clone(); }
+  flight = null; redraw();
+}, { passive: false, capture: true });
+function ease() {
+  if (flight) {
+    const k = Math.min(1, (performance.now() - flight.start) / flight.ms), t = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    camera.position.lerpVectors(flight.p0, flight.p1, t); controls.target.lerpVectors(flight.t0, flight.t1, t);
+    if (k >= 1) flight = null;
+    return true;
+  }
+  if (zoomGoal !== null) {
+    const off = camera.position.clone().sub(controls.target), dist = off.length(), next = dist + (zoomGoal - dist) * 0.2;
+    if (zoomAt) controls.target.lerp(zoomAt, Math.min(0.12, Math.max(0, (dist - next) / dist) * 1.2)); // glide the pivot to the pointed place
+    camera.position.copy(controls.target).add(off.setLength(next));
+    if (Math.abs(zoomGoal - next) < 0.01) zoomGoal = null;
+    return true;
+  }
+  return false;
+}
+
+function view(kind) {
+  if (kind === "front" || kind === "back") { // square on to a gable
+    const sgn = kind === "front" ? 1 : -1;
+    camera.position.set(sgn * (size.x / 2 + 78), 7, 0.01);
+    controls.target.set(sgn * size.x / 2, 5, 0);
+    return controls.update();
+  }
+  if (kind === "paint") return window.__inside([2.5, 8.1, -34.5], [46, 0, -47]); // down the north bay from its west end, under the crane beams
+  if (kind === "platform") { camera.position.set(-88, 16, -62); controls.target.set(-38, 2, -34); return controls.update(); } // the yard side, from the north-west
+  if (kind === "mezz") return window.__inside([34, 7.5, -34], [5, 2.6, -13]); // from the shop floor, towards the south-west corner
+  const d = Math.max(size.x, size.z) * 1.15;
+  const c = centre.clone();
+  const at = { iso: [0.95, 0.5, 0.8], front: [1, 0.12, 0.02], back: [-1, 0.14, 0.02], side: [0, 0.18, 1], top: [0.0001, 1, 0.0001] }[kind];
+  const far = { iso: 1.15, front: 0.62, back: 0.62, side: 1.1, top: 1.35 }[kind];
+  camera.position.copy(c).add(new THREE.Vector3(...at).normalize().multiplyScalar(d * far));
+  controls.target.copy(c);
+  controls.update();
+}
+document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => view(b.dataset.view)));
+
+// click a part to see its name
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let downAt = null, picked = null, pickedMat = null;
+renderer.domElement.addEventListener("pointerdown", (e) => (downAt = [e.clientX, e.clientY]));
+renderer.domElement.addEventListener("pointerup", (e) => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4 || !model) return;
+  mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObject(model, true).find((h) => h.object.visible && isShown(h.object));
+  if (picked) { picked.material = pickedMat; picked = null; }
+  const box = document.getElementById("pick");
+  if (!hit) { box.style.display = "none"; redraw(); return; }
+  let o = hit.object; while (o && !o.userData?.col) o = o.parent;
+  picked = hit.object; pickedMat = picked.material;
+  picked.material = pickedMat.clone(); picked.material.color = new THREE.Color(0xc31432); picked.material.emissive = new THREE.Color(0x3a0610);
+  document.getElementById("pickName").textContent = (o?.name ?? hit.object.name).replace(PREFIX, "").replace(/_/g, " ");
+  document.getElementById("pickGroup").textContent = o ? o.userData.col.replace(PREFIX, "") : "";
+  box.style.display = "block";
+  redraw();
+});
+function isShown(o) { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; }
+
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  redraw();
+});
+renderer.setAnimationLoop(() => {
+  const moving = ease();
+  if (controls.update() || moving) dirty = true;
+  if (!dirty) return;
+  dirty = false;
+  renderer.render(scene, camera);
+});
+window.__paint = paintPlantView;
+window.__view = view;
+window.__cam = camera;
+window.__controls = controls;
+// an eye-level view from inside, in the building's own frame (metres; x along the length, z across, y up)
+window.__inside = (eye, look) => {
+  let slab; model.traverse((o) => { if (o.name === "NAVIYANI_WH01_Floor_Slab") slab = o; });
+  const toWorld = (v) => new THREE.Vector3(...v).applyMatrix4(slab.matrixWorld);
+  camera.position.copy(toWorld(eye));
+  controls.target.copy(toWorld(look));
+  controls.update();
+};
+</script>
+</body>
+</html>

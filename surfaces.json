@@ -1,0 +1,95 @@
+{
+ "SN_Concrete": {
+  "map": "/textures/concrete_yard.jpg",
+  "tile": 9,
+  "color": "#b3b0a9",
+  "roughness": 0.9
+ },
+ "SN_RAL9002_HiRib": {
+  "map": "/textures/cladding.jpg",
+  "normalMap": "/textures/cladding_n.png",
+  "tile": 4,
+  "color": "#e4e3dd",
+  "roughness": 0.55,
+  "metalness": 0.15,
+  "normalScale": 1
+ },
+ "SN_RAL9002_Flat": {
+  "map": "/textures/sheet_roof.jpg",
+  "tile": 4,
+  "color": "#e7e6e0",
+  "roughness": 0.55,
+  "metalness": 0.15
+ },
+ "SN_VDF_Floor": {
+  "map": "/textures/floor_vdf.jpg",
+  "roughnessMap": "/textures/floor_vdf_r.png",
+  "tile": 6,
+  "color": "#9d9f9d",
+  "roughness": 0.5
+ },
+ "SN_Galvanised": {
+  "map": "/textures/steel_galv.jpg",
+  "tile": 1.2,
+  "color": "#e6e9ec",
+  "roughness": 0.45,
+  "metalness": 0.25
+ },
+ "SN_Earth": {
+  "map": "/textures/soil.jpg",
+  "tile": 4,
+  "color": "#7a7159",
+  "roughness": 0.97
+ },
+ "SN_Galvalume_Trim": {
+  "map": "/textures/sheet_roof.jpg",
+  "tile": 4,
+  "color": "#b2b8bd",
+  "roughness": 0.55,
+  "metalness": 0.15
+ },
+ "SN_Galvalume_SSR": {
+  "map": "/textures/sheet_seam.jpg",
+  "normalMap": "/textures/sheet_seam_n.png",
+  "tile": 4,
+  "color": "#aab1b6",
+  "roughness": 0.45,
+  "metalness": 0.25,
+  "normalScale": 1
+ },
+ "NV_Plaster": {
+  "map": "/textures/plaster.jpg",
+  "tile": 2,
+  "color": "#fdfaf5",
+  "roughness": 0.9
+ },
+ "SN_Glass_Tinted": {
+  "roughnessMap": "/textures/glass_r.png",
+  "tile": 3,
+  "roughness": 1,
+  "metalness": 0
+ },
+ "SN_RollingShutter": {
+  "map": "/textures/steel_galv.jpg",
+  "normalMap": "/textures/corrugated_n.png",
+  "tile": 1,
+  "color": "#dddee0",
+  "roughness": 0.55,
+  "metalness": 0.2,
+  "normalScale": 0.7
+ },
+ "SN_Polycarbonate": {
+  "roughnessMap": "/textures/glass_r.png",
+  "tile": 3,
+  "roughness": 1,
+  "metalness": 0
+ },
+ "SN_PrecastPanel": {
+  "map": "/textures/precast.jpg",
+  "normalMap": "/textures/precast_n.png",
+  "tile": 3,
+  "color": "#d1cdc4",
+  "roughness": 0.82,
+  "normalScale": 0.6
+ }
+}
